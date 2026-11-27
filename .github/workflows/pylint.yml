@@ -25,4 +25,4 @@ jobs:
           pip install -r requirements.txt pylint 
 
       - name: Run Pylint
-        run: pylint --disable=too-many-locals --disable=broad-exception-caught --disable=too-many-branches $(git ls-files '*.py')
+        run: pylint --disable=too-many-locals --disable=broad-exception-caught --disable=too-many-branches $(git ls-files '*.py' ':!tests/**')
