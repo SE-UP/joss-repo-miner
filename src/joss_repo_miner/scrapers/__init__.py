@@ -1,4 +1,4 @@
-# src/joss_repo_miner/scrapers/__init__.py
+"""src/joss_repo_miner/scrapers/__init__.py"""
 from .accepted import AcceptedScraper
 from .published import PublishedScraper
 
