@@ -8,7 +8,7 @@ HTML parsing fallback extraction process targeting the joss-reviews repository.
 
 from __future__ import annotations
 import time
-from typing import Iterable, List, Dict, Any, Optional
+from typing import Iterable, List, Dict, Any
 from bs4 import BeautifulSoup
 
 from ..config import BASE_REVIEWS_API, BASE_REVIEWS_HTML
@@ -43,17 +43,21 @@ class AcceptedScraper:
         """
         if not self.token:
             return
-        page = 1; per_page = 100
+        page = 1
+        per_page = 100
         while True:
             url = f"{BASE_REVIEWS_API}?state=closed&labels=accepted&per_page={per_page}&page={page}"
             data = http_get(url, token=self.token).json()
-            if not data: break
+            if not data:
+                break
             for issue in data:
                 if "pull_request" in issue:  # skip PRs
                     continue
                 yield issue
-            if max_pages and page >= max_pages: break
-            page += 1; time.sleep(self.polite)
+            if max_pages and page >= max_pages:
+                break
+            page += 1
+            time.sleep(self.polite)
 
     def parse_issue_api(self, issue: Dict[str, Any]) -> Record:
         """Extracts text structures out of raw JSON issue bodies into a Record layout.
@@ -94,10 +98,13 @@ class AcceptedScraper:
             for a in soup.select("a.Link--primary[href*='/openjournals/joss-reviews/issues/']"):
                 href = a.get("href", "")
                 links.append("https://github.com" + href if href.startswith("/") else href)
-            if not links: break
-            for u in links: yield u
-            if max_pages and page >= max_pages: break
-            page += 1; time.sleep(self.polite)
+            if not links:
+                break
+            yield from links
+            if max_pages and page >= max_pages:
+                break
+            page += 1
+            time.sleep(self.polite)
 
     def parse_issue_html(self, issue_url: str) -> Record:
         """Parses a public HTML response string to isolate metadata tokens into a Record.
