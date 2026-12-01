@@ -67,13 +67,21 @@ def _sanitize_href(href: str) -> str:
         return href
 
 
+SPECIAL_HOSTS = (
+    "sourceforge.net",
+    "savannah.gnu.org",
+    "savannah.nongnu.org",
+    "c4science.ch",
+)
+
+
 def is_repo_like(href: str) -> bool:
     """Accept ANY host as long as:
 
-      - scheme is http/https
-      - path looks like owner/repo (>=2 segments)
-      - OR it's a special forge where project pages (>=1 segment) are OK
-      - first path segment (owner) is not in BLOCKED_OWNERS
+    - scheme is http/https
+    - path looks like owner/repo (at least 2 segments)
+    - OR it's a special forge where project pages (at least 1 segment) are OK
+    - first path segment (owner) is not in BLOCKED_OWNERS
 
     Args:
         href (str): The raw hyperlink string to analyze.
@@ -83,35 +91,20 @@ def is_repo_like(href: str) -> bool:
         False otherwise.
     """
     try:
-        href = _sanitize_href(href)
-        u = urlparse(href)
-        if u.scheme not in ("http", "https"):
-            return False
+        cleaned_href = _sanitize_href(href)
+        parsed = urlparse(cleaned_href)
+        host = _normalize_host(parsed.netloc)
+        parts = [p for p in (parsed.path or "").split("/") if p]
 
-        host = _normalize_host(u.netloc)
-        parts = [p for p in (u.path or "").split("/") if p]
-        if not parts:
+        if parsed.scheme not in ("http", "https") or not parts:
             return False
 
         owner = parts[0].lower()
-
-        # Special forges that may not follow owner/repo strictly
-        special_hosts = (
-            "sourceforge.net",
-            "savannah.gnu.org",
-            "savannah.nongnu.org",
-            "c4science.ch",
-        )
-        if any(h in host for h in special_hosts):
-            return owner not in BLOCKED_OWNERS  # accept project page
-
-        # Default: need owner/repo
-        if len(parts) < 2:
-            return False
         if owner in BLOCKED_OWNERS:
             return False
 
-        return True
+        has_special_host = any(h in host for h in SPECIAL_HOSTS)
+        return has_special_host or len(parts) >= 2
     except Exception:
         return False
 
