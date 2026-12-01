@@ -7,16 +7,23 @@ traditional HTML pages and XML/Atom feed formats), and extracts full paper metad
 """
 
 from __future__ import annotations
-import time
-from typing import Iterable, Set, Optional
-from urllib.parse import urljoin
-from bs4 import BeautifulSoup
+
 from datetime import datetime
+import time
+from typing import Iterable, Optional, Set
+from urllib.parse import urljoin
+
+from bs4 import BeautifulSoup
+import requests
 
 from ..config import BASE_JOSS
 from ..utils.http import http_get
-from ..utils.parsing import clean_text, DOI_RE, extract_repo_href
 from ..utils.io import Record
+from ..utils.parsing import DOI_RE, clean_text, extract_repo_href
+
+def _format_joss_date(date_str: str) -> str:
+    """Converts a JOSS date string (e.g., '15 March 2024') to 'DD.MM.YYYY'."""
+    return datetime.strptime(date_str, "%d %B %Y").strftime("%d.%m.%Y")
 
 class PublishedScraper:
     """Scrape JOSS 'Published' index and paper pages."""
@@ -135,6 +142,6 @@ class PublishedScraper:
             title=title,
             repo_url=repo_url,
             repo_status_code=status_code,
-            submission_date=datetime.strptime(submission_date_string,"%d %B %Y").strftime("%d.%m.%Y"),
-            publication_date=datetime.strptime(publication_date_string,"%d %B %Y").strftime("%d.%m.%Y")
+            submission_date=_format_joss_date(submission_date_string),
+            publication_date=_format_joss_date(publication_date_string),
         )
