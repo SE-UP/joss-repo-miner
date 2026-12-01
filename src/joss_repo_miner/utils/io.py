@@ -8,41 +8,44 @@ and manages incremental file streaming operations into standardized CSV data out
 
 from __future__ import annotations
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass,field
 from typing import Optional
 from datetime import datetime, timezone
 
 
 @dataclass
-class Record:
-    """Represents a single scraped JOSS paper or review issue entry.
+class RepoInfo:
+    """Repository URL and reachability status."""
 
-    Attributes:
-        status (str): The publication or curation status (e.g., 'accepted', 'published').
-        paper_url (Optional[str]): The direct hyperlink targeting the JOSS web paper view.
-        issue_url (Optional[str]): The associated GitHub repository review thread URL.
-        doi (Optional[str]): The Digital Object Identifier string bound to the paper.
-        joss_id (Optional[str]): Unique tracking identifier given to the paper inside JOSS.
-        title (Optional[str]): The full textual title of the software submission.
-        repo_url (Optional[str]): The targeted third-party open-source codebase repository URL.
-        repo_status_code (int): The HTTP responses integer status code when checking the repo URL.
-        submission_date (str): The date of submission.
-        publication_date (str): The date of publication.
-        created_at (Optional[str]): The timestamp tracking creation of the underlying record.
-    """
+    url: Optional[str] = None
+    status_code: Optional[int] = None
+
+
+@dataclass
+class PaperDates:
+    """Submission, publication, and record-creation dates."""
+
+    submission: str = ""
+    publication: str = ""
+    created_at: Optional[str] = None
+
+@dataclass
+class PaperRefs:
+    """Review issue and DOI references for a paper."""
+
+    issue_url: Optional[str] = None
+    doi: Optional[str] = None
+
+@dataclass
+class Record:
+    """Represents a single scraped JOSS paper or review issue entry."""
 
     status: str
     paper_url: Optional[str]
-    issue_url: Optional[str]
-    doi: Optional[str]
     joss_id: Optional[str]
     title: Optional[str]
-    repo_url: Optional[str]
-    repo_status_code: int = None
-    submission_date: str = ""
-    publication_date: str = ""
-    created_at: Optional[str] = None  # kept as str; we'll normalize on write
-
+    repo: RepoInfo = field(default_factory=RepoInfo)
+    dates: PaperDates = field(default_factory=PaperDates)
 
 def _to_ddmmyyyy(value: Optional[str]) -> str:
     """Normalize any provided date/time string to dd.mm.yyyy; default = today.
@@ -71,7 +74,7 @@ def _to_ddmmyyyy(value: Optional[str]) -> str:
         # As a last resort, try datetime.fromisoformat (handles offsets like +00:00)
         try:
             return datetime.fromisoformat(value).strftime("%d.%m.%Y")
-        except Exception:
+        except (TypeError, ValueError):
             pass
     # Fallback: today (UTC), date only
     return datetime.now(timezone.utc).strftime("%d.%m.%Y")
@@ -80,7 +83,7 @@ def _to_ddmmyyyy(value: Optional[str]) -> str:
 class CsvWriter:
     """Write directly to the final CSV (no checkpoints)."""
 
-    def __init__(self, out_file: str, checkpoint_every: int = 0):  # arg kept but ignored
+    def __init__(self, out_file: str, _checkpoint_every: int = 0):  # arg kept but ignored
         """Initializes the CSV output pipeline and sets up file headers.
 
         Args:
@@ -142,7 +145,6 @@ class CsvWriter:
         Returns:
             None
         """
-        pass
 
     def finalize(self) -> None:
         """Finalizes program operational execution, closing downstream writing processes.
@@ -150,4 +152,3 @@ class CsvWriter:
         Returns:
             None
         """
-        pass
