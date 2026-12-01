@@ -10,8 +10,8 @@ both general web addresses and GitHub API platform endpoints.
 from __future__ import annotations
 import sys
 import time
-import requests
 from typing import Optional, Dict
+import requests
 from ..config import USER_AGENT, FIFTEEN_MIN
 
 
@@ -79,7 +79,7 @@ def _handle_rate_limit(resp: Optional[requests.Response], url: str) -> bool:
             now = int(time.time())
             try:
                 wait = max(0, int(reset) - now) or FIFTEEN_MIN
-            except Exception:  
+            except Exception:
                 wait = FIFTEEN_MIN
             _countdown(wait, f"GitHub 403 rate limit on {url}")
             return True
@@ -119,20 +119,21 @@ def http_get(
                 continue
             resp.raise_for_status()
             return resp
-        except requests.HTTPError as e:  
+        except requests.HTTPError as e:
             resp = e.response
             if _handle_rate_limit(resp, url):
                 continue
             if attempt <= retries and (resp is None or 500 <= resp.status_code < 600):
                 sleep = base_sleep * (2 ** (attempt - 1))
                 print(
-                    f"[warn] {url} -> HTTP {getattr(resp, 'status_code', 'ERR')}; retry in {sleep:.1f}s",
+                    f"[warn] {url} -> HTTP {getattr(resp, 'status_code', 'ERR')};",
+                    f"retry in {sleep:.1f}s",
                     file=sys.stderr,
                 )
                 time.sleep(sleep)
                 continue
             raise
-        except (requests.ConnectionError, requests.Timeout) as e:  
+        except (requests.ConnectionError, requests.Timeout) as e:
             if attempt <= retries:
                 sleep = base_sleep * (2 ** (attempt - 1))
                 print(
