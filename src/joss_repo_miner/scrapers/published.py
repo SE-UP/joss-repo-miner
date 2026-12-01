@@ -14,7 +14,6 @@ from typing import Iterable, Optional, Set
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
-import requests
 
 from ..config import BASE_JOSS
 from ..utils.http import http_get
