@@ -80,7 +80,7 @@ def _to_ddmmyyyy(value: Optional[str]) -> str:
 class CsvWriter:
     """Write directly to the final CSV (no checkpoints)."""
 
-    def __init__(self, out_file: str, checkpoint_every: int = 0):  # arg kept but ignored
+    def __init__(self, out_file: str, checkpoint_every: int = 0):
         """Initializes the CSV output pipeline and sets up file headers.
 
         Args:
