@@ -91,6 +91,7 @@ class CsvWriter:
             None
         """
         self.out_file = out_file
+        self.checkpoint_every = checkpoint_every
         self.fieldnames = [
             "status",
             "paper_url",
