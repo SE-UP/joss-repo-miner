@@ -40,13 +40,18 @@ def scrape(
         for paper_url in pub.iter_paper_urls(max_pages=max_pages_published):
             try:
                 rec = pub.parse_paper(paper_url)
-                sub_date = datetime.strptime(rec.submission_date,"%d.%m.%Y")
-                pub_date = datetime.strptime(rec.publication_date,"%d.%m.%Y")
+                sub_date = datetime.strptime(rec.dates.submission_date, "%d.%m.%Y")
+                pub_date = datetime.strptime(rec.dates.publication_date, "%d.%m.%Y")
                 if sub_date >= pub_date:
                     print(f"[warn] Potentially inconsistent submission {sub_date}"
                      f"and publication {pub_date} date for paper {paper_url}", file=sys.stderr)
 
-                key = ("published", rec.paper_url or "", "", rec.repo_url or "")
+                key = (
+                    "published",
+                    rec.paper.paper_url or "",
+                    "",
+                    rec.repository.url or "",
+                )
                 if key not in seen:
                     seen.add(key)
                     writer.add(rec)
@@ -59,7 +64,12 @@ def scrape(
             for issue in acc.iter_issue_json_api(max_pages=max_pages_accepted):
                 try:
                     rec = acc.parse_issue_api(issue)
-                    key = ("accepted", "", rec.issue_url or "", rec.repo_url or "")
+                    key = (
+                        "accepted",
+                        "",
+                        rec.paper.issue_url or "",
+                        rec.repository.url or "",
+                    )
                     if key not in seen:
                         seen.add(key)
                         writer.add(rec)
@@ -69,7 +79,12 @@ def scrape(
             for issue_url in acc.iter_issue_urls_html(max_pages=max_pages_accepted):
                 try:
                     rec = acc.parse_issue_html(issue_url)
-                    key = ("accepted", "", rec.issue_url or "", rec.repo_url or "")
+                    key = (
+                        "accepted",
+                        "",
+                        rec.paper.issue_url or "",
+                        rec.repository.url or "",
+                    )
                     if key not in seen:
                         seen.add(key)
                         writer.add(rec)
