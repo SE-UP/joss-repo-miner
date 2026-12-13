@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 
 from ..config import BASE_JOSS
 from ..utils.http import http_get
-from ..utils.io import Record
+from ..utils.io import PaperDetails, Record, RecordDates, RepositoryDetails
 from ..utils.parsing import DOI_RE, clean_text, extract_repo_href
 
 def _format_joss_date(date_str: str) -> str:
@@ -134,13 +134,10 @@ class PublishedScraper:
 
         return Record(
             status="published",
-            paper_url=paper_url,
-            issue_url=None,
-            doi=doi,
-            joss_id=joss_id,
-            title=title,
-            repo_url=repo_url,
-            repo_status_code=status_code,
-            submission_date=_format_joss_date(submission_date_string),
-            publication_date=_format_joss_date(publication_date_string),
+            paper=PaperDetails(paper_url, None, doi, joss_id, title),
+            repository=RepositoryDetails(repo_url, status_code),
+            dates=RecordDates(
+                submission_date=_format_joss_date(submission_date_string),
+                publication_date=_format_joss_date(publication_date_string),
+            ),
         )
