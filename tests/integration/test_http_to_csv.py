@@ -5,7 +5,13 @@ from datetime import datetime, timezone
 
 from joss_repo_miner.utils.http import http_get
 import joss_repo_miner.utils.http as http_mod
-from joss_repo_miner.utils.io import CsvWriter, Record
+from joss_repo_miner.utils.io import (
+    CsvWriter,
+    PaperDetails,
+    Record,
+    RecordDates,
+    RepositoryDetails,
+)
 
 def read_rows(path):
     with open(path, newline="", encoding="utf-8") as f:
@@ -54,19 +60,25 @@ def test_http_to_csv_rate_limit_then_success_and_write(tmp_path, monkeypatch):
     iso_date = "2024-09-05T12:34:56"
     rec = Record(
         status="published",
-        paper_url=url,
-        issue_url=None,
-        doi=None,
-        joss_id=None,
-        title="Hello",
-        repo_url="https://github.com/owner/repo",
-        created_at=iso_date,
+        paper=PaperDetails(url, None, None, None, "Hello"),
+        repository=RepositoryDetails(url="https://github.com/owner/repo"),
+        dates=RecordDates(created_at=iso_date),
     )
     w.add(rec)
 
     # Verify CSV schema and normalized date
     fields, rows = read_rows(out)
-    assert fields == ["status", "paper_url", "title", "repo_url", "created_at"]
+    assert fields == [
+        "status",
+        "paper_url",
+        "joss_id",
+        "title",
+        "repo_url",
+        "repo_status_code",
+        "submission_date",
+        "publication_date",
+        "created_at",
+    ]
     assert len(rows) == 1
     row = rows[0]
     assert row["status"] == "published"
