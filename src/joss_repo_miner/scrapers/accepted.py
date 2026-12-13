@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 from ..config import BASE_REVIEWS_API, BASE_REVIEWS_HTML
 from ..utils.http import http_get
 from ..utils.parsing import clean_text, DOI_RE, first_repo_link_from_text
-from ..utils.io import Record
+from ..utils.io import PaperDetails, Record, RepositoryDetails
 
 class AcceptedScraper:
     """Scrape 'accepted' review issues (prefers GitHub API if token present)."""
@@ -76,8 +76,9 @@ class AcceptedScraper:
         doi = f"10.21105/joss.{m.group(1)}" if m else None
         joss_id = m.group(1) if m else None
         return Record(
-            status="accepted", paper_url=None, issue_url=issue_url,
-            doi=doi, joss_id=joss_id, title=title, repo_url=repo_url
+            status="accepted",
+            paper=PaperDetails(None, issue_url, doi, joss_id, title),
+            repository=RepositoryDetails(url=repo_url),
         )
 
     # HTML fallback
@@ -124,6 +125,7 @@ class AcceptedScraper:
         doi = f"10.21105/joss.{m.group(1)}" if m else None
         joss_id = m.group(1) if m else None
         return Record(
-            status="accepted", paper_url=None, issue_url=issue_url,
-            doi=doi, joss_id=joss_id, title=title, repo_url=repo_url
+            status="accepted",
+            paper=PaperDetails(None, issue_url, doi, joss_id, title),
+            repository=RepositoryDetails(url=repo_url),
         )
