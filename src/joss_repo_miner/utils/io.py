@@ -8,40 +8,49 @@ and manages incremental file streaming operations into standardized CSV data out
 
 from __future__ import annotations
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 from datetime import datetime, timezone
 
 
 @dataclass
-class Record:
-    """Represents a single scraped JOSS paper or review issue entry.
+class PaperDetails:
+    """Paper and review identifiers associated with a record."""
 
-    Attributes:
-        status (str): The publication or curation status (e.g., 'accepted', 'published').
-        paper_url (Optional[str]): The direct hyperlink targeting the JOSS web paper view.
-        issue_url (Optional[str]): The associated GitHub repository review thread URL.
-        doi (Optional[str]): The Digital Object Identifier string bound to the paper.
-        joss_id (Optional[str]): Unique tracking identifier given to the paper inside JOSS.
-        title (Optional[str]): The full textual title of the software submission.
-        repo_url (Optional[str]): The targeted third-party open-source codebase repository URL.
-        repo_status_code (int): The HTTP responses integer status code when checking the repo URL.
-        submission_date (str): The date of submission.
-        publication_date (str): The date of publication.
-        created_at (Optional[str]): The timestamp tracking creation of the underlying record.
-    """
-
-    status: str
     paper_url: Optional[str]
     issue_url: Optional[str]
     doi: Optional[str]
     joss_id: Optional[str]
     title: Optional[str]
-    repo_url: Optional[str]
-    repo_status_code: int = None
+
+
+@dataclass
+class RepositoryDetails:
+    """Repository URL and availability status associated with a record."""
+
+    url: Optional[str] = None
+    status_code: Optional[int] = None
+
+
+@dataclass
+class RecordDates:
+    """Submission, publication, and record-creation dates."""
+
     submission_date: str = ""
     publication_date: str = ""
-    created_at: Optional[str] = None  # kept as str; we'll normalize on write
+    created_at: Optional[str] = None
+
+
+@dataclass
+class Record:
+    """Represents a scraped JOSS paper or review issue entry."""
+
+    status: str
+    paper: PaperDetails = field(
+        default_factory=lambda: PaperDetails(None, None, None, None, None)
+    )
+    repository: RepositoryDetails = field(default_factory=RepositoryDetails)
+    dates: RecordDates = field(default_factory=RecordDates)
 
 
 def _to_ddmmyyyy(value: Optional[str]) -> str:
@@ -120,20 +129,16 @@ class CsvWriter:
         """
         # write only selected fields; always store created_at as dd.mm.yyyy
         row = {
-            k: getattr(rec, k, None)
-            for k in [
-                "status",
-                "paper_url",
-                "joss_id",
-                "title",
-                "repo_url",
-                "repo_status_code",
-                "submission_date",
-                "publication_date",
-                "created_at",
-            ]
+            "status": rec.status,
+            "paper_url": rec.paper.paper_url,
+            "joss_id": rec.paper.joss_id,
+            "title": rec.paper.title,
+            "repo_url": rec.repository.url,
+            "repo_status_code": rec.repository.status_code,
+            "submission_date": rec.dates.submission_date,
+            "publication_date": rec.dates.publication_date,
+            "created_at": _to_ddmmyyyy(rec.dates.created_at),
         }
-        row["created_at"] = _to_ddmmyyyy(rec.created_at)
         with open(self.out_file, "a", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=self.fieldnames).writerow(row)
 
