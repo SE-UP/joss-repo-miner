@@ -4,7 +4,14 @@ from datetime import datetime, timezone
 import os
 import pytest
 
-from joss_repo_miner.utils.io import _to_ddmmyyyy, CsvWriter, Record
+from joss_repo_miner.utils.io import (
+    _to_ddmmyyyy,
+    CsvWriter,
+    PaperDetails,
+    Record,
+    RecordDates,
+    RepositoryDetails,
+)
 
 # ---------- _to_ddmmyyyy ----------
 
@@ -43,7 +50,17 @@ def test_csvwriter_writes_header_in_order(tmp_path):
     out = tmp_path / "out.csv"
     CsvWriter(str(out))  # init writes header
     fieldnames, rows = read_csv_rows(out)
-    assert fieldnames == ["status", "paper_url", "title", "repo_url", "created_at"]
+    assert fieldnames == [
+        "status",
+        "paper_url",
+        "joss_id",
+        "title",
+        "repo_url",
+        "repo_status_code",
+        "submission_date",
+        "publication_date",
+        "created_at",
+    ]
     assert rows == []  # no data yet
 
 def test_csvwriter_add_normalizes_created_at(tmp_path):
@@ -51,13 +68,9 @@ def test_csvwriter_add_normalizes_created_at(tmp_path):
     w = CsvWriter(str(out))
     rec = Record(
         status="open",
-        paper_url="https://example.org/paper",
-        issue_url=None,
-        doi=None,
-        joss_id=None,
-        title="A Study",
-        repo_url="https://github.com/org/repo",
-        created_at="2024-09-05T12:00:00"
+        paper=PaperDetails("https://example.org/paper", None, None, None, "A Study"),
+        repository=RepositoryDetails(url="https://github.com/org/repo"),
+        dates=RecordDates(created_at="2024-09-05T12:00:00"),
     )
     w.add(rec)
     fieldnames, rows = read_csv_rows(out)
@@ -74,34 +87,39 @@ def test_csvwriter_add_ignores_unspecified_record_fields(tmp_path):
     w = CsvWriter(str(out))
     rec = Record(
         status="closed",
-        paper_url=None,
-        issue_url="https://github.com/openjournals/joss-reviews/issues/12345",
-        doi="10.21105/joss.12345",
-        joss_id="joss.12345",
-        title="Hidden Fields Should Not Leak",
-        repo_url="https://github.com/org/repo",
-        created_at="2024-09-06"
+        paper=PaperDetails(
+            None,
+            "https://github.com/openjournals/joss-reviews/issues/12345",
+            "10.21105/joss.12345",
+            "joss.12345",
+            "A submission title",
+        ),
+        repository=RepositoryDetails(url="https://github.com/org/repo"),
+        dates=RecordDates(created_at="2024-09-06"),
     )
     w.add(rec)
     fieldnames, rows = read_csv_rows(out)
     row = rows[0]
-    # Only these columns should exist
-    assert set(row.keys()) == {"status", "paper_url", "title", "repo_url", "created_at"}
-    # The extra dataclass fields did not become columns
-    assert "issue_url" not in row and "doi" not in row and "joss_id" not in row
+    assert set(row.keys()) == {
+        "status",
+        "paper_url",
+        "joss_id",
+        "title",
+        "repo_url",
+        "repo_status_code",
+        "submission_date",
+        "publication_date",
+        "created_at",
+    }
+    assert "issue_url" not in row and "doi" not in row
 
 def test_csvwriter_add_handles_none_created_at_as_today(tmp_path):
     out = tmp_path / "out.csv"
     w = CsvWriter(str(out))
     rec = Record(
         status="queued",
-        paper_url=None,
-        issue_url=None,
-        doi=None,
-        joss_id=None,
-        title="No Date",
-        repo_url=None,
-        created_at=None,
+        paper=PaperDetails(None, None, None, None, "No Date"),
+        dates=RecordDates(created_at=None),
     )
     w.add(rec)
     today = datetime.now(timezone.utc).strftime("%d.%m.%Y")
@@ -111,8 +129,10 @@ def test_csvwriter_add_handles_none_created_at_as_today(tmp_path):
 def test_csvwriter_appends_multiple_rows(tmp_path):
     out = tmp_path / "out.csv"
     w = CsvWriter(str(out))
-    w.add(Record("open", None, None, None, None, "T1", "r1", "2024-09-01"))
-    w.add(Record("closed", "p2", None, None, None, "T2", "r2", "2024-09-02"))
+    w.add(Record("open", PaperDetails(None, None, None, None, "T1"),
+                 RepositoryDetails("r1"), RecordDates(created_at="2024-09-01")))
+    w.add(Record("closed", PaperDetails("p2", None, None, None, "T2"),
+                 RepositoryDetails("r2"), RecordDates(created_at="2024-09-02")))
     _, rows = read_csv_rows(out)
     assert [r["title"] for r in rows] == ["T1", "T2"]
     assert [r["created_at"] for r in rows] == ["01.09.2024", "02.09.2024"]
@@ -120,7 +140,14 @@ def test_csvwriter_appends_multiple_rows(tmp_path):
 def test_csvwriter_handles_unicode_text(tmp_path):
     out = tmp_path / "out.csv"
     w = CsvWriter(str(out))
-    w.add(Record("open", "https://exämple.org", None, None, None, "Café μParser", "https://gïthub.com/x/y", "2024-09-03"))
+    w.add(
+        Record(
+            "open",
+            PaperDetails("https://exämple.org", None, None, None, "Café μParser"),
+            RepositoryDetails("https://gïthub.com/x/y"),
+            RecordDates(created_at="2024-09-03"),
+        )
+    )
     _, rows = read_csv_rows(out)
     assert rows[0]["paper_url"] == "https://exämple.org"
     assert rows[0]["title"] == "Café μParser"
@@ -129,7 +156,13 @@ def test_csvwriter_handles_unicode_text(tmp_path):
 def test_csvwriter_checkpoint_arg_is_ignored(tmp_path):
     out = tmp_path / "out.csv"
     w = CsvWriter(str(out), checkpoint_every=10)  # should not change behavior
-    w.add(Record("s", None, None, None, None, "T", None, "2024-01-02"))
+    w.add(
+        Record(
+            "s",
+            PaperDetails(None, None, None, None, "T"),
+            dates=RecordDates(created_at="2024-01-02"),
+        )
+    )
     _, rows = read_csv_rows(out)
     assert len(rows) == 1
 
